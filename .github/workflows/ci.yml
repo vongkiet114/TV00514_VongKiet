@@ -1,0 +1,49 @@
+name: Library Mini CI Automation Test
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  automated-tests:
+    name: Run JUnit, TestNG & Selenium Suite
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: maven
+
+      - name: Run TestNG Smoke Group (Bat buoc Pass)
+        run: mvn test -Ptestng -Dgroups=smoke
+
+      - name: Run JUnit 5 Service Tests
+        continue-on-error: true
+        run: mvn test -Pjunit
+
+      - name: Run Selenium E2E Tests (Headless Chrome + Embedded AppServer)
+        continue-on-error: true
+        run: mvn test -Pselenium -Dheadless=true
+
+      - name: Run TestNG Full Servlet Suite (Refresh HTML Report)
+        continue-on-error: true
+        run: mvn test -Ptestng
+
+      - name: Upload Test Reports & Screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: library-mini-test-reports
+          path: |
+            target/surefire-reports/
+            target/extent-report.html
+            screenshots/
